@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+<h3>Dashboard</h3>
+<div id="overall" class="mb-3"></div>
+<div id="by-contract" class="mb-3"></div>
+<div id="by-tenure" class="mb-3"></div>
+
+<script>
+  const data = JSON.parse({{ figures_json|tojson|safe }} || '{}');
+  const overall = document.getElementById('overall');
+  if (data.overall_churn_rate && data.overall_churn_rate.value !== null) {
+    overall.innerHTML = `<div class='alert alert-info'><strong>Overall Churn Rate:</strong> ${(data.overall_churn_rate.value*100).toFixed(2)}%</div>`;
+  }
+  if (data.churn_by_contract) {
+    const fig = JSON.parse(data.churn_by_contract);
+    Plotly.newPlot('by-contract', fig.data, fig.layout);
+  }
+  if (data.churn_by_tenure) {
+    const fig = JSON.parse(data.churn_by_tenure);
+    Plotly.newPlot('by-tenure', fig.data, fig.layout);
+  }
+</script>
+{% endblock %}

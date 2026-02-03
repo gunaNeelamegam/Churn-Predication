@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+  .result-container {
+    background: linear-gradient(135deg, #FFFEF5 0%, #FAFAF0 100%);
+    border: 2px solid #FFD700;
+    border-radius: 20px;
+    padding: 30px;
+    margin-bottom: 30px;
+    color: #212121;
+    box-shadow: 0 10px 40px rgba(76, 175, 80, 0.2);
+  }
+  .prediction-card {
+    background: linear-gradient(135deg, #FFFEF5 0%, #FAFAF0 100%);
+    border: 1px solid rgba(255, 215, 0, 0.4);
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 8px 25px rgba(76, 175, 80, 0.15);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    margin-bottom: 20px;
+  }
+  .prediction-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 35px rgba(255, 215, 0, 0.3);
+    border-color: #FFD700;
+  }
+  .chart-card {
+    background: linear-gradient(135deg, #FFFEF5 0%, #FAFAF0 100%);
+    border: 1px solid rgba(255, 215, 0, 0.4);
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 8px 25px rgba(76, 175, 80, 0.15);
+    height: 100%;
+  }
+  .probability-display {
+    font-size: 3rem;
+    font-weight: bold;
+    background: linear-gradient(135deg, #2E7D32 0%, #1B5E20 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin: 15px 0;
+    text-shadow: 0 2px 10px rgba(46, 125, 50, 0.3);
+  }
+  .prediction-badge {
+    font-size: 1.5rem;
+    padding: 15px 30px;
+    border-radius: 50px;
+    display: inline-block;
+    margin: 10px 0;
+    animation: pulse 2s infinite;
+  }
+  .prediction-badge.churn {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    color: white;
+  }
+  .prediction-badge.no-churn {
+    background: linear-gradient(135deg, #FFD700 0%, #FFC107 100%);
+    color: #1B5E20;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  .progress-ring {
+    width: 200px;
+    height: 200px;
+    margin: 20px auto;
+  }
+  .shap-item {
+    background: linear-gradient(135deg, #C8E6C9 0%, #A5D6A7 100%);
+    color: #1B5E20;
+    padding: 12px 20px;
+    margin: 8px 0;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: transform 0.2s ease;
+    box-shadow: 0 4px 15px rgba(76, 175, 80, 0.2);
+  }
+  .shap-item:hover {
+    transform: translateX(10px);
+    box-shadow: 0 6px 20px rgba(46, 125, 50, 0.3);
+  }
+  .shap-item.negative {
+    background: linear-gradient(135deg, #FFEB3B 0%, #FFD700 100%);
+    color: #1B5E20;
+    border: 1px solid #FFD700;
+  }
+  .shap-value {
+    font-weight: bold;
+    font-size: 1.1rem;
+  }
+  .section-title {
+    color: #2E7D32;
+    font-weight: 600;
+    margin-bottom: 20px;
+    font-size: 1.5rem;
+    text-shadow: 0 2px 5px rgba(46, 125, 50, 0.2);
+  }
+  .btn-gradient {
+    background: linear-gradient(135deg, #2E7D32 0%, #1B5E20 100%);
+    border: none;
+    color: #ffffff;
+    padding: 12px 30px;
+    border-radius: 25px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+  }
+  .btn-gradient:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(46, 125, 50, 0.4);
+    color: #ffffff;
+    background: linear-gradient(135deg, #388E3C 0%, #2E7D32 100%);
+  }
+  .stat-box {
+    background: linear-gradient(135deg, #FFD700 0%, #FFC107 100%);
+    color: #1B5E20;
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    margin: 10px 0;
+    box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+  }
+  .stat-value {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin: 10px 0;
+  }
+  .fade-in {
+    animation: fadeIn 0.8s ease-in;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+
+<div class="result-container fade-in">
+  <div class="text-center">
+    <h2 class="mb-3"><i class="bi bi-graph-up"></i> Prediction Result Dashboard</h2>
+    <p class="lead">Customer Churn Prediction Analysis</p>
+  </div>
+</div>
+
+<div class="row fade-in">
+  <div class="col-lg-4 mb-4">
+    <div class="prediction-card">
+      <h5 class="section-title">Prediction Result</h5>
+      <div class="text-center">
+        <span class="prediction-badge {% if result_label == 'likely to churn' %}churn{% else %}no-churn{% endif %}">
+          {{ result_label|upper }}
+        </span>
+        <div class="probability-display" id="probability-display">{{ probability_percent }}%</div>
+        <p class="text-muted">Churn Probability</p>
+      </div>
+      
+      <div class="stat-box mt-4">
+        <div class="stat-value" id="stat-value">{{ probability_percent }}%</div>
+        <div>Risk Level</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8 mb-4">
+    <div class="chart-card">
+      <h5 class="section-title">Probability Distribution</h5>
+      <div id="pie-chart" style="height: 400px;"></div>
+    </div>
+  </div>
+</div>
+
+{% if shap %}
+<div class="row fade-in">
+  <div class="col-12">
+    <div class="prediction-card">
+      <h5 class="section-title">Feature Importance Analysis</h5>
+      <p class="text-muted mb-4">Top contributing factors to this prediction (SHAP values)</p>
+      <div class="shap-list">
+        {% for k, v in shap.items() %}
+          {% if loop.index0 < 10 %}
+            <div class="shap-item {% if v < 0 %}negative{% endif %}">
+              <span><strong>{{ k }}</strong></span>
+              <span class="shap-value">{{ '%.4f'|format(v) }}</span>
+            </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row fade-in">
+  <div class="col-12 text-center mt-4">
+    <a class="btn btn-gradient btn-lg" href="/">
+      <i class="bi bi-arrow-left"></i> Make Another Prediction
+    </a>
+  </div>
+</div>
+
+<script>
+  // Format probability display - already formatted in backend
+
+  {% if pie_chart_json %}
+  try {
+    const pieChartData = {{ pie_chart_json|safe }};
+    let fig;
+    
+    if (typeof pieChartData === 'string') {
+      fig = JSON.parse(pieChartData);
+    } else {
+      fig = pieChartData;
+    }
+    
+    // Enhance chart styling
+    if (!fig.layout) fig.layout = {};
+    fig.layout.font = fig.layout.font || { family: 'Arial, sans-serif', size: 14, color: '#333' };
+    fig.layout.paper_bgcolor = 'rgba(0,0,0,0)';
+    fig.layout.plot_bgcolor = 'rgba(0,0,0,0)';
+    
+    if (!fig.layout.title) {
+      fig.layout.title = {};
+    }
+    fig.layout.title.font = { size: 20, color: '#2E7D32' };
+    fig.layout.title.x = 0.5;
+    fig.layout.title.xanchor = 'center';
+    
+    // Enhance pie chart colors and interactivity
+    if (fig.data && fig.data[0]) {
+      fig.data[0].textfont = { size: 16, color: 'white' };
+      if (!fig.data[0].marker) {
+        fig.data[0].marker = {};
+      }
+      fig.data[0].marker.line = { color: 'white', width: 3 };
+      fig.data[0].hovertemplate = '<b>%{label}</b><br>Probability: %{percent}<br>Value: %{value}<extra></extra>';
+    }
+    
+    Plotly.newPlot('pie-chart', fig.data, fig.layout, {
+      responsive: true,
+      displayModeBar: true,
+      modeBarButtonsToRemove: ['pan2d', 'lasso2d'],
+      displaylogo: false
+    });
+  } catch (error) {
+    console.error('Error rendering pie chart:', error);
+    document.getElementById('pie-chart').innerHTML = 
+      '<div class="alert alert-warning">Chart could not be displayed. Error: ' + error.message + '</div>';
+  }
+  {% else %}
+  document.getElementById('pie-chart').innerHTML = 
+    '<div class="alert alert-info">Chart data not available</div>';
+  {% endif %}
+</script>
+{% endblock %}

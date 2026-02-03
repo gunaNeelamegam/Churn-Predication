@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    .result-container {
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+    .chart-container {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .table-container {
+        overflow-x: auto;
+        margin-bottom: 20px;
+    }
+    .download-btn {
+        margin-top: 20px;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #007bff;
+    }
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+</style>
+
+<div class="container mt-4">
+    {% if flash_messages %}
+        {% for message in flash_messages %}
+            <div class="alert alert-{{ message.category }} alert-dismissible fade show" role="alert">
+                {{ message.message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+    
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="result-container">
+                <h2><i class="bi bi-file-earmark-spreadsheet"></i> Bulk Prediction Results</h2>
+                <p class="lead">Processed {{ total_records }} records</p>
+                
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ churn_count }}</div>
+                            <div class="stat-label">Churn Predictions</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ no_churn_count }}</div>
+                            <div class="stat-label">No Churn Predictions</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ total_records }}</div>
+                            <div class="stat-label">Total Records</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-card">
+                            <div class="stat-number">{{ "%.1f"|format(churn_count/total_records*100 if total_records > 0 else 0) }}%</div>
+                            <div class="stat-label">Churn Rate</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if charts_json and charts_json.churn_distribution %}
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="chart-container">
+                <h4>Churn Prediction Distribution</h4>
+                <div id="churn-distribution-chart" style="height: 400px;"></div>
+            </div>
+        </div>
+        {% if charts_json.probability_distribution %}
+        <div class="col-md-6">
+            <div class="chart-container">
+                <h4>Probability Range Distribution</h4>
+                <div id="probability-distribution-chart" style="height: 400px;"></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    <div class="row">
+        <div class="col-12">
+            <div class="result-container">
+                <h4>Sample Predictions (First 100 rows)</h4>
+                <div class="table-container">
+                    {{ table|safe }}
+                </div>
+                
+                <div class="download-btn">
+                    <a href="/download/{{ download_file }}" class="btn btn-primary btn-lg">
+                        <i class="bi bi-download"></i> Download Full Results ({{ total_records }} records)
+                    </a>
+                    <a href="/" class="btn btn-secondary btn-lg ms-2">
+                        <i class="bi bi-arrow-left"></i> Back to Home
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+    // Add debug logging
+    console.log('Template rendering started');
+    
+    {% if charts_json and charts_json.churn_distribution %}
+    console.log('Churn distribution chart data present');
+    try {
+        // FIXED: Use |tojson filter to properly escape the JSON string
+        const churnChartData = JSON.parse({{ charts_json.churn_distribution|tojson|safe }});
+        console.log('Churn chart parsed successfully:', churnChartData.layout?.title);
+        
+        Plotly.newPlot('churn-distribution-chart', churnChartData.data, churnChartData.layout, {
+            responsive: true,
+            displayModeBar: true,
+            displaylogo: false
+        });
+    } catch (error) {
+        console.error('Error rendering churn distribution chart:', error);
+        document.getElementById('churn-distribution-chart').innerHTML = 
+            '<div class="alert alert-warning">Churn chart error: ' + error.message + '</div>';
+    }
+    {% else %}
+    console.log('No churn distribution chart data');
+    {% endif %}
+    
+    {% if charts_json and charts_json.probability_distribution %}
+    console.log('Probability distribution chart data present');
+    try {
+        // FIXED: Use |tojson filter to properly escape the JSON string
+        const probChartData = JSON.parse({{ charts_json.probability_distribution|tojson|safe }});
+        console.log('Probability chart parsed successfully:', probChartData.layout?.title);
+        
+        Plotly.newPlot('probability-distribution-chart', probChartData.data, probChartData.layout, {
+            responsive: true,
+            displayModeBar: true,
+            displaylogo: false
+        });
+    } catch (error) {
+        console.error('Error rendering probability distribution chart:', error);
+        document.getElementById('probability-distribution-chart').innerHTML = 
+            '<div class="alert alert-warning">Probability chart error: ' + error.message + '</div>';
+    }
+    {% else %}
+    console.log('No probability distribution chart data');
+    {% endif %}
+    
+    console.log('Template rendering completed');
+</script>
+{% endblock %}

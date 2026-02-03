@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Single Customer Prediction</h2>
+    <p>Enter customer details to predict churn probability</p>
+    
+    <!-- Your form for single prediction here -->
+    <form action="/api/v1/predict" method="POST">
+        <!-- Add your form fields based on ChurnSingleInput schema -->
+        <div class="mb-3">
+            <label for="tenure" class="form-label">Tenure (months)</label>
+            <input type="number" class="form-control" id="tenure" name="tenure" step="0.1">
+        </div>
+        <!-- Add more fields... -->
+        <button type="submit" class="btn btn-primary">Predict</button>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2>Bulk CSV Prediction</h2>
+    <p>Upload a CSV file with customer data for batch predictions</p>
+    
+    <div class="alert alert-info">
+        <h5><i class="bi bi-info-circle"></i> CSV Format Requirements:</h5>
+        <ul>
+            <li>File must be in CSV format</li>
+            <li>Include all required features (tenure, MonthlyCharges, etc.)</li>
+            <li>First row should contain column headers</li>
+            <li>Maximum file size: 10MB</li>
+        </ul>
+    </div>
+    
+    <form action="/predict_csv" method="POST" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label for="file" class="form-label">Choose CSV File</label>
+            <input type="file" class="form-control" id="file" name="file" accept=".csv" required>
+        </div>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-upload"></i> Upload and Predict
+        </button>
+        <a href="/" class="btn btn-secondary ms-2">
+            <i class="bi bi-arrow-left"></i> Back to Home
+        </a>
+    </form>
+</div>
+{% endblock %}

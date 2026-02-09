@@ -46,7 +46,7 @@ ehthumbs.db
 Thumbs.db
 
 # Project Specific
-models/*.pkl
+# models/*.pkl
 reports/
 logs/
 *.log

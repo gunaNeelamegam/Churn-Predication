@@ -39,3 +39,9 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 # using fastapi we can build full levarage of background jobs and performance.
 
 # using jinja we can run the UI.
+
+# Run the following command to start the application
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+check after running the above command.
+http://localhost:8000
